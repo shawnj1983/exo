@@ -18,6 +18,11 @@ from exo.master.main import Master
 from exo.routing.event_router import EventRouter
 from exo.routing.router import Router, get_node_id_keypair
 from exo.shared.constants import EXO_LOG
+from exo.shared.fleet_config import (
+    apply_libp2p_namespace,
+    load_fleet_config,
+    merge_bootstrap_peers,
+)
 from exo.shared.election import Election, ElectionResult
 from exo.shared.logging import logger_cleanup, logger_setup
 from exo.shared.types.common import NodeId, SessionId
@@ -40,17 +45,27 @@ class Node:
 
     node_id: NodeId
     offline: bool
+    bootstrap_peers: list[str]
     _api_port: int
     _tg: TaskGroup = field(init=False, default_factory=TaskGroup)
 
     @classmethod
     async def create(cls, args: "Args") -> Self:
+        fleet = load_fleet_config()
+        namespace = apply_libp2p_namespace(fleet.libp2p_namespace)
+        bootstrap_peers = merge_bootstrap_peers(args.bootstrap_peers, fleet.bootstrap_peers)
+        if namespace:
+            logger.info(f"libp2p namespace: {namespace} (from EXO_LIBP2P_NAMESPACE or fleet.toml)")
+        if fleet.source_path:
+            logger.info(f"Loaded fleet config from {fleet.source_path}")
+        if bootstrap_peers:
+            logger.info(f"Bootstrap peers: {bootstrap_peers}")
         keypair = get_node_id_keypair()
         node_id = NodeId(keypair.to_node_id())
         session_id = SessionId(master_node_id=node_id, election_clock=0)
         router = Router.create(
             keypair,
-            bootstrap_peers=args.bootstrap_peers,
+            bootstrap_peers=bootstrap_peers,
             listen_port=args.libp2p_port,
         )
         await router.register_topic(topics.GLOBAL_EVENTS)
@@ -140,6 +155,7 @@ class Node:
             api,
             node_id,
             args.offline,
+            bootstrap_peers,
             args.api_port,
         )
 
