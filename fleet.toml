@@ -1,0 +1,71 @@
+# Shawn's 6-machine EXO fleet config (custom fork only).
+# Loaded from this file, or from $EXO_HOME/fleet.toml, or from $EXO_FLEET_CONFIG.
+#
+# This file is for the forked tree at ~/Documents/exo-fork. It is never read by
+# the production EXO.app in /Applications, which uses ~/.exo (and whose
+# config.toml is currently empty).
+#
+# Isolation: if EXO_LIBP2P_NAMESPACE is unset, the fork applies
+# libp2p_namespace below so the pnet key will not match production (which uses
+# the compiled default NETWORK_VERSION = v0.0.1). Do not point bootstrap_peers
+# at the production libp2p port (53903) or API port (52415).
+
+libp2p_namespace = "shawn-custom"
+
+# Custom-mesh libp2p port used in side-by-side tests. Production uses 53903.
+# Uncomment and fill in peer multiaddrs after the custom mesh is running.
+# Formats accepted: /ip4/A.B.C.D/tcp/PORT, /ip4/A.B.C.D/tcp/PORT/p2p/PEERID,
+# or A.B.C.D:PORT (including Tailscale addresses).
+bootstrap_peers = []
+
+# Master already drops a node after 30s of silence. The reconnect supervisor
+# watches for sleep/wake and interface changes, then backs off between
+# re-announce logs (the libp2p layer already redials bootstrap + mDNS peers
+# every 5 seconds).
+reconnect_initial_seconds = 2
+reconnect_max_seconds = 60
+
+# Lower priority number is preferred first for placement.
+# Studio GPU first, wired Minis next, MacBook Air (Wi-Fi) last.
+[[nodes]]
+id = "studio"
+label = "Mac Studio"
+match = ["Mac-1", "100.111.43.7"]
+priority = 1
+role = "gpu"
+
+[[nodes]]
+id = "main-mini"
+label = "Main Mini (Mac 2)"
+match = ["Mac-2", "Main Mini"]
+priority = 10
+role = "wired-mini"
+
+[[nodes]]
+id = "mac-4"
+label = "Mac 4"
+match = ["Mac-4", "Mac 4"]
+priority = 11
+role = "wired-mini"
+
+[[nodes]]
+id = "mini-1291"
+label = "Mini 1291"
+match = ["Mini-1291", "Mini 1291"]
+priority = 12
+role = "wired-mini"
+
+[[nodes]]
+id = "mini-3"
+label = "Mini 3"
+match = ["Mini-3", "Mini 3"]
+priority = 13
+role = "wired-mini"
+
+[[nodes]]
+id = "air"
+label = "MacBook Air"
+match = ["Shawns-Air", "MacBook Air"]
+priority = 100
+role = "wifi"
+wifi = true

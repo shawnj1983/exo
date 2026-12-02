@@ -29,7 +29,12 @@ from exo.shared.types.events import (
     TaskStatusUpdated,
 )
 from exo.shared.types.memory import Memory
-from exo.shared.types.profiling import MemoryUsage, NodeNetworkInfo
+from exo.shared.fleet_config import (
+    cycle_priority_key,
+    load_fleet_config,
+    rotate_cycle_for_priority,
+)
+from exo.shared.types.profiling import MemoryUsage, NodeIdentity, NodeNetworkInfo
 from exo.shared.types.tasks import Task, TaskId, TaskStatus
 from exo.shared.types.worker.downloads import (
     DownloadCompleted,
@@ -110,6 +115,7 @@ def place_instance(
     node_network: Mapping[NodeId, NodeNetworkInfo],
     required_nodes: set[NodeId] | None = None,
     download_status: Mapping[NodeId, Sequence[DownloadProgress]] | None = None,
+    node_identities: Mapping[NodeId, NodeIdentity] | None = None,
 ) -> dict[InstanceId, Instance]:
     cycles = topology.get_cycles()
     candidate_cycles = list(filter(lambda it: len(it) >= command.min_nodes, cycles))
@@ -189,9 +195,13 @@ def place_instance(
         cycles_with_leaf_nodes if cycles_with_leaf_nodes != [] else smallest_cycles
     )
 
+    fleet_config = load_fleet_config()
     selected_cycle = max(
         candidate_cycles,
         key=lambda cycle: (
+            cycle_priority_key(
+                cycle, fleet_config, node_identities, node_network
+            ),
             _cycle_download_score(
                 cycle, command.model_card.model_id, resolved_download_status
             ),
@@ -200,6 +210,9 @@ def place_instance(
                 start=Memory(),
             ),
         ),
+    )
+    selected_cycle = rotate_cycle_for_priority(
+        selected_cycle, fleet_config, node_identities, node_network
     )
 
     # Single-node: force Pipeline/Ring (Tensor and Jaccl require multi-node)
