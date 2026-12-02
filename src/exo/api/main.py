@@ -45,6 +45,7 @@ from exo.api.adapters.responses import (
     generate_responses_stream,
     responses_request_to_text_generation,
 )
+from exo.api.health import build_health_nodes
 from exo.api.keepalive import with_sse_keepalive
 from exo.api.types import (
     AddCustomModelParams,
@@ -322,6 +323,7 @@ class API:
 
     def _setup_routes(self) -> None:
         self.app.get("/node_id")(lambda: self.node_id)
+        self.app.get("/health/nodes")(self.get_health_nodes)
         self.app.post("/instance")(self.create_instance)
         self.app.post("/place_instance")(self.place_instance)
         self.app.get("/instance/placement")(self.get_placement)
@@ -376,6 +378,9 @@ class API:
         self.app.get("/v1/traces/{task_id}/raw")(self.get_trace_raw)
         self.app.get("/onboarding")(self.get_onboarding)
         self.app.post("/onboarding")(self.complete_onboarding)
+
+    def get_health_nodes(self):
+        return build_health_nodes(self.state, self_node_id=self.node_id)
 
     def get_state(self, path: str = ""):
         if path == "":
@@ -457,6 +462,7 @@ class API:
                 topology=self.state.topology,
                 current_instances=self.state.instances,
                 download_status=self.state.downloads,
+                node_identities=self.state.node_identities,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -520,6 +526,7 @@ class API:
                     current_instances=self.state.instances,
                     required_nodes=required_nodes,
                     download_status=self.state.downloads,
+                    node_identities=self.state.node_identities,
                 )
             except ValueError as exc:
                 if (model_card.model_id, sharding, instance_meta, 0) not in seen:
