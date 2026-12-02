@@ -17,6 +17,7 @@ from exo.download.impl_shard_downloader import exo_shard_downloader
 from exo.master.main import Master
 from exo.routing.event_router import EventRouter
 from exo.routing.router import Router, get_node_id_keypair
+from exo.routing.reconnect import ReconnectSupervisor
 from exo.shared.constants import EXO_LOG
 from exo.shared.fleet_config import (
     apply_libp2p_namespace,
@@ -174,6 +175,7 @@ class Node:
                 tg.start_soon(self.master.run)
             if self.api:
                 tg.start_soon(self.api.run)
+            tg.start_soon(ReconnectSupervisor(bootstrap_peers=self.bootstrap_peers).run)
             tg.start_soon(self._elect_loop)
 
     def shutdown(self):
