@@ -40,3 +40,7 @@ bench/**/*.json
 tmp/models
 /build/exo
 /.claude/skills
+# local fork test artifacts
+.venv/
+.venv-test/
+.exo-test/
